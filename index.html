@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenGym-Ranking</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="konfig.js" defer></script>
+<script src="lokal.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>OpenGym<span>-Ranking</span></h1>
+  <nav class="seg" id="tabs">
+    <button data-act="view" data-v="termine">📅 Termine</button>
+    <button data-act="view" data-v="rangliste">🏆 Rangliste</button>
+    <button data-act="view" data-v="konstellationen">🤝 Konstellationen</button>
+    <button data-act="view" data-v="spieler">👤 Spieler</button>
+  </nav>
+  <span class="spacer"></span>
+  <span id="status" class="status">lädt …</span>
+  <button id="undoBtn" data-act="undo" title="Rückgängig (Strg+Z)" disabled>↶</button>
+  <button id="redoBtn" data-act="redo" title="Wiederholen (Strg+Y)" disabled>↷</button>
+  <button data-act="quit" title="Programm beenden (alles ist gespeichert)">⏻ Beenden</button>
+</header>
+<div id="msg" class="msg" hidden></div>
+<div id="view" class="view"></div>
+<dialog id="dlg">
+  <form method="dialog">
+    <p id="dlgText"></p>
+    <div class="dlgbtns">
+      <button value="no" id="dlgNo">Abbrechen</button>
+      <button value="yes" id="dlgYes" class="primary">OK</button>
+    </div>
+  </form>
+</dialog>
+<footer class="note">
+  <div class="row">
+    <button data-act="exportData" title="Ganzen Stand (Spieler, Termine, Ergebnisse) als eine Datei herunterladen – z. B. zum Aufheben oder für einen anderen Rechner">💾 Daten als Datei speichern</button>
+    <button data-act="importPick" title="Einen früher gespeicherten Stand laden (der aktuelle wird vorher gesichert)">📂 Daten aus Datei laden</button>
+    <input type="file" id="importFile" accept=".json,application/json" data-chg="importFile" hidden>
+  </div>
+  <span id="foot"></span>
+</footer>
+</body>
+</html>
