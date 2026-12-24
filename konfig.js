@@ -1,6 +1,6 @@
 // Automatisch erzeugt von handy_bauen.py aus ranking/konfig.py – nicht von Hand ändern.
 window.KONFIG = {
- "APP_VERSION": "1.5.0",
+ "APP_VERSION": "1.6.0",
  "DATA_VERSION": 2,
  "TEAM_SIZE": 6,
  "MIN_TEAM": 4,
@@ -34,7 +34,7 @@ window.KONFIG = {
  },
  "DEFAULT_MODE": "ausgeglichen",
  "PROPOSALS": 3,
- "REPEAT_SESSIONS": 6,
+ "REPEAT_SESSIONS": 10,
  "RESTARTS": 14,
  "ITERATIONS": 2500,
  "UNDO_STEPS": 30

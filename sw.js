@@ -1,9 +1,9 @@
 "use strict";
 /* Service Worker der Handy-Version: legt die Programmdateien auf dem Handy ab, damit die App auch
    ohne Internet startet. Die Daten liegen nicht hier, sondern im localStorage (lokal.js).
-   1.5.0-571df1dca014 ersetzt handy_bauen.py durch eine Kennung des Programmstands: Nach dem Hochladen einer
+   1.6.0-9c9ecc0c1aa5 ersetzt handy_bauen.py durch eine Kennung des Programmstands: Nach dem Hochladen einer
    neuen Version holt sich die App beim nächsten Öffnen mit Internet die neuen Dateien. */
-const CACHE = "opengym-1.5.0-571df1dca014";
+const CACHE = "opengym-1.6.0-9c9ecc0c1aa5";
 const FILES = ["./", "app.js", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "index.html", "konfig.js", "lokal.js", "manifest.webmanifest", "style.css"];
 
 self.addEventListener("install", ev => {

@@ -327,7 +327,7 @@ function cardPropose(s) {
       + proposalsHtml(prop.res);
   } else {
     body = `<p class="note">${n < 2 ? "Erst oben auswählen, wer da ist." :
-      "Berücksichtigt die bisherige Bilanz jedes Spielers (Stärke), Frauen/Männer und wer zuletzt zusammen im Team war."}</p>`;
+      `Berücksichtigt die bisherige Bilanz jedes Spielers (Stärke), Frauen/Männer und wer in den letzten ${META.repeat_sessions || 10} Terminen zusammen im Team war.`}</p>`;
   }
   return `<div class="card"><h3>Teamvorschläge <small>nur Vorschläge – übernommen wird erst per Klick</small></h3>
     <div class="row"><select data-chg="propTeams">${opts}</select><span class="seg">${modes}</span>
@@ -357,9 +357,11 @@ function cardTeams(s) {
   const pres = presentIds(s);
   const inTeam = new Set(s.teams.flatMap(t => t.players));
   const without = pres.filter(id => !inTeam.has(id)).sort(byName);
+  const chk = teamCheck(s);
   let html = `<div class="card"><h3>Teams &amp; Ergebnisse <small>Siege und Niederlagen je Team – jeder Spieler bekommt die Bilanz seines Teams</small></h3>`;
   if (!s.teams.length) html += `<p class="note">Noch keine Teams. Oben einen Vorschlag übernehmen oder Teams von Hand anlegen.</p>`;
-  html += `<div class="tgrid">${s.teams.map(t => teamCard(s, t, without)).join("")}</div>
+  html += `<div class="tgrid">${s.teams.map(t => teamCard(s, t, without, chk.teams[t.id])).join("")}</div>
+    ${teamCheckHtml(s, chk)}
     ${s.teams.length % 2 ? `<p class="warn">${s.teams.length} Teams – ungerade. Es gibt immer 2, 4 oder 6 Teams: bitte ein Team anlegen oder löschen.</p>` : ""}
     <div class="row" style="margin-top:10px"><button data-act="addTeam">+ ${s.teams.length % 2 ? "1 Team" : "2 Teams"} anlegen</button>
     ${s.teams.some(t => t.wins || t.losses) ? `<button class="danger" data-act="resetScores">Ergebnisse auf 0</button>` : ""}</div>`;
@@ -367,6 +369,61 @@ function cardTeams(s) {
   if (without.length && s.teams.length)
     html += `<p class="warn">Da, aber ohne Team (zählt nicht als Teilnahme): ${without.map(id => esc(pname(id))).join(", ")}</p>`;
   return html + "</div>";
+}
+
+// ---- Teamcheck: Wie ausgeglichen sind die Teams, und wer stand zuletzt schon oft zusammen?
+//      Nur ein Hinweis, ändert nichts. „Zuletzt“ = die letzten META.repeat_sessions Termine vor diesem –
+//      dieselbe Regel wie bei den Teamvorschlägen (ranking/vorschlag.py recent_mates), damit „Paare wie
+//      zuletzt“ dort und hier dieselbe Zahl ergibt.
+
+function recentTogether(s) {   // {„id1|id2“: an wie vielen der letzten Termine zusammen im Team}
+  const earlier = D.sessions.filter(x => x.id !== s.id && x.date <= s.date).slice(-(META.repeat_sessions || 10));
+  const cnt = {};
+  earlier.forEach(x => x.teams.forEach(t => {
+    const p = [...t.players].sort();
+    for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) cnt[p[i] + "|" + p[j]] = (cnt[p[i] + "|" + p[j]] || 0) + 1;
+  }));
+  return {cnt, sessions: earlier.length, withResults: earlier.filter(x => x.matches.length).length};
+}
+
+function teamCheck(s) {
+  const {cnt, sessions, withResults} = recentTogether(s);
+  const teams = {};
+  let pairs = 0;
+  s.teams.forEach(t => {
+    const p = [...t.players].sort(), list = [];
+    for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) {
+      const c = cnt[p[i] + "|" + p[j]];
+      if (c) list.push({a: p[i], b: p[j], c});
+    }
+    list.sort((x, y) => y.c - x.c || byName(x.a, y.a) || byName(x.b, y.b));
+    teams[t.id] = list;
+    pairs += list.length;
+  });
+  const avgs = s.teams.filter(t => t.players.length).map(t => teamProfile(t.players).avg);
+  const spread = avgs.length > 1 ? Math.max(...avgs) - Math.min(...avgs) : null;
+  return {teams, pairs, spread, sessions, withResults};
+}
+
+function teamCheckHtml(s, chk) {
+  if (s.teams.filter(t => t.players.length).length < 2) return "";
+  const pts = Math.round(chk.spread * 100);
+  const [label, cls] = chk.spread < 0.05 ? ["ausgeglichen", ""] : chk.spread < 0.10 ? ["leicht unterschiedlich", ""]
+                                                                                      : ["deutlich unterschiedlich", "warn"];
+  const lines = s.teams.filter(t => chk.teams[t.id].length).map(t => {
+    const list = chk.teams[t.id], often = list.filter(x => x.c >= 2), once = list.length - often.length;
+    const named = often.map(x => `${esc(pname(x.a))} + ${esc(pname(x.b))} (${x.c}×)`).join(", ");
+    const rest = !once ? "" : often.length ? ` und ${once} weitere${once === 1 ? "s Paar" : ""} je 1×` : `${once} Paar${once === 1 ? "" : "e"} je 1×`;
+    return `<div><b>${esc(t.name)}:</b> ${named}${rest}</div>`;
+  }).join("");
+  return `<div class="tcheck"><div><b>Teamcheck</b> <span class="note">– nur zur Information</span></div>
+    <div>Stärke-Unterschied <b class="${cls}">${pts} %-Pkt.</b> (${label})
+      <span class="note">– Abstand zwischen stärkstem und schwächstem Team (Ø erwartete Siegquote)</span></div>
+    <div>Paare wie zuletzt: <b>${chk.pairs}</b> <span class="note">– standen in den letzten ${chk.sessions} Termin${chk.sessions === 1 ? "" : "en"}
+      schon zusammen in einem Team</span></div>
+    ${!chk.sessions ? `<div class="note">Noch keine früheren Termine – Wiederholungen gibt es erst ab dem zweiten Termin.</div>` : lines}
+    ${chk.withResults < 5 ? `<div class="note">Erst ${chk.withResults} frühere${chk.withResults === 1 ? "r" : ""} Termin${chk.withResults === 1 ? "" : "e"} mit Ergebnissen: Die Stärke beruht noch
+      vor allem auf der Einstufung (schwach/normal/stark) und wird mit jedem Termin genauer.</div>` : ""}</div>`;
 }
 
 // ---- Ergebnisse je Paarung (jeder gegen jeden). Quelle der Wahrheit sind s.matches;
@@ -419,7 +476,7 @@ function matchTable(s) {
     Nicht gespielte Paarungen zählen einfach nicht.</div></div>`;
 }
 
-function teamCard(s, t, without) {
+function teamCard(s, t, without, repeats = []) {
   const g = t.wins + t.losses;
   const others = s.teams.filter(x => x.id !== t.id);
   const li = [...t.players].sort(byName).map(pid => `<li><span>${esc(pname(pid))}${gTag(player(pid))}</span>
@@ -437,7 +494,8 @@ function teamCard(s, t, without) {
     <span class="note">${t.players.length}</span><button class="small danger" data-act="delTeam" data-tid="${t.id}" title="Team löschen">✕</button></div>
     <div class="score">${counter("wins", "Siege", "cw")}${counter("losses", "Niederl.", "cl")}<span class="rate" title="Siegquote">${g ? pct(t.wins / g) : ""}</span></div>
     ${t.players.length ? `<div class="note tprof" title="Ø = erwartete Siegquote aus der bisherigen Bilanz der Spieler">${(() => {
-      const x = teamProfile(t.players); return `Ø ${pct(x.avg)}${x.w || x.m ? ` · ${x.w} w, ${x.m} m` : ""}`; })()}</div>` : ""}
+      const x = teamProfile(t.players); return `Ø ${pct(x.avg)}${x.w || x.m ? ` · ${x.w} w, ${x.m} m` : ""}${
+        repeats.length ? ` · ${repeats.length} Paar${repeats.length === 1 ? "" : "e"} wie zuletzt` : ""}`; })()}</div>` : ""}
     <ul class="tplayers">${li || `<li class="note">noch leer</li>`}</ul><select data-chg="addToTeam" data-tid="${t.id}">${add}</select></div>`;
 }
 

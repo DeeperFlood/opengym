@@ -564,7 +564,8 @@ window.OG_LOKAL = (() => {
     const d = lz.data, e = exportInfo();
     return {data: d, rev: `${BOOT_ID}-${lz.rev}`, version: K.APP_VERSION, years: years(d), strength: strength(d),
             modes: Object.fromEntries(Object.entries(K.MODES).map(([k, v]) => [k, {label: v.label, desc: v.desc}])),
-            max_fields: K.MAX_FIELDS, team_size: K.TEAM_SIZE, min_team: K.MIN_TEAM, lokal: true,
+            max_fields: K.MAX_FIELDS, team_size: K.TEAM_SIZE, min_team: K.MIN_TEAM,
+            repeat_sessions: K.REPEAT_SESSIONS, lokal: true,
             file: `nur auf diesem Handy · zuletzt als Datei gesichert: ${e ? fmt(e.date) : "noch nie"}`,
             undo: lz.undo.length ? lz.undo[lz.undo.length - 1][0] : null,
             redo: lz.redo.length ? lz.redo[lz.redo.length - 1][0] : null,
